@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무역영어 퀴즈</title>
+<meta name="claude:search" content="무역용어 120선과 시험 빈출 영단어 500개를 듀오링고처럼 짧은 레슨으로 푸는 퀴즈 게임. 무역 용어와 영단어 두 컨테이너 카드 중 하나를 고르고, 설명을 보고 용어 고르기·뜻 고르기·짝 맞추기 문제를 하트와 XP, 연속 학습일과 함께 푼다. 틀린 단어는 오답 복습으로 다시 나온다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;800&family=Noto+Sans+KR:wght@400;600;800&display=swap">
+<style>
+/* VOICE: 게임처럼 가볍고 빠르게, 그러나 시험 대비용이라 정확하게
+   IDEA: 항구의 컨테이너 야드 — 유닛 하나가 컨테이너 한 칸
+   PICTURE: 색색의 골판 컨테이너가 쌓인 유닛 판, 문제 화면은 큰 카드와 굵은 선택지
+   COLOUR and TYPE: 흰 바탕(밤엔 짙은 바다), 컨테이너 주황 + 바다 청록 + 신호 노랑 / 스텐실 숫자 + Noto Sans KR
+   LAYOUT: 상단 상태바, 유닛 2열 그리드(600px 아래 1열), 퀴즈는 한 열 중앙 정렬 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1a1c);--ink:light-dark(#14201f,#e8f1ef);--mut:light-dark(#5d6b69,#9fb2ae);--line:light-dark(#e2e8e6,#24393b);--card:light-dark(#f4f7f6,#142628);--sea:light-dark(#0f6e6e,#3fb3a8);--box:#e8552d;--sun:#ffc23d;--ok:light-dark(#23874c,#4cc47f);--bad:light-dark(#c93a30,#ff6f63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.st{font-family:"Big Shoulders Stencil Display",Impact,sans-serif;letter-spacing:.01em}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:18px;height:60px}
+.bar b{font-size:22px}.bar .sp{flex:1}
+.pill{display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px}
+.pill svg{width:22px;height:22px}
+</style>
+<header class="bar"><div class="wrap">
+  <b class="st" style="color:var(--box)">TRADE&nbsp;YARD</b><span class="sp"></span>
+  <span class="pill" title="연속 학습일"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff8a1f"/></svg><span id="sStreak">0</span></span>
+  <span class="pill" title="누적 XP"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--sun)"/></svg><span id="sXp">0</span></span>
+</div></header>
+
+<main id="app"></main>
+
+<style>
+.home h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:28px 0 6px;text-wrap:balance}
+.home .lead{color:var(--mut);margin:0 0 22px;max-width:60ch}
+.yard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:600px){.yard{grid-template-columns:minmax(0,1fr)}}
+.ctr{position:relative;border:0;text-align:left;border-radius:6px;padding:18px 18px 16px;color:#fff;min-height:168px;display:flex;flex-direction:column;gap:6px;
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 3px,transparent 3px 16px),linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.18)),var(--c);
+ box-shadow:inset 0 0 0 4px rgba(0,0,0,.14),0 6px 0 rgba(0,0,0,.22);transition:transform .15s}
+.ctr:hover{transform:translateY(-3px)}.ctr:active{transform:translateY(2px);box-shadow:inset 0 0 0 4px rgba(0,0,0,.14),0 2px 0 rgba(0,0,0,.22)}
+.ctr .no{font-size:52px;line-height:.9}.ctr .t{font-weight:800;font-size:19px}.ctr .d{font-size:14px;opacity:.92}
+.ctr .meter{margin-top:auto;height:10px;border-radius:5px;background:rgba(0,0,0,.28);overflow:hidden}
+.ctr .meter i{display:block;height:100%;background:var(--sun)}
+.ctr .m{font-size:13px;font-weight:600;display:flex;justify-content:space-between}
+.side{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.btn{border:0;border-radius:14px;padding:13px 22px;min-height:48px;font-weight:800;font-size:16px;background:var(--sea);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.btn[disabled]{opacity:.45;cursor:default}
+.cat{font-size:22px;margin:30px 0 12px}.cat span{font-size:14px;font-weight:400;color:var(--mut);margin-left:8px}
+.note{font-size:13px;color:var(--mut);margin:24px 0 40px}
+</style>
+
+<style>
+.quiz{max-width:640px;margin:0 auto;padding:18px max(4vw,16px) 200px}
+.qtop{display:flex;align-items:center;gap:14px}
+.x{border:0;background:none;font-size:26px;width:44px;height:44px;color:var(--mut)}
+.prog{flex:1;height:16px;border-radius:8px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:8px;transition:width .3s}
+.hearts{font-weight:800;color:var(--bad);display:flex;gap:4px;align-items:center}
+.kind{margin:26px 0 8px;font-weight:700;color:var(--mut);font-size:15px}
+.prompt{font-size:clamp(24px,5vw,32px);font-weight:800;line-height:1.25;margin:0 0 6px;display:flex;gap:10px;align-items:flex-start}
+.prompt.def{white-space:pre-line;font-size:19px;font-weight:600;line-height:1.5;background:var(--card);border-radius:14px;padding:16px 18px}
+.say{flex:none;border:0;border-radius:12px;width:44px;height:44px;background:var(--sea);color:#fff;font-size:18px}
+.opts{display:grid;gap:12px;margin-top:22px}
+.opt{border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;background:var(--bg);padding:14px 16px;min-height:58px;text-align:left;font-size:17px;font-weight:600;display:flex;gap:12px;align-items:center}
+.opt kbd{flex:none;width:28px;height:28px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font:700 13px system-ui;color:var(--mut)}
+.opt:hover{background:var(--card)}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.pairs .opt{justify-content:center;text-align:center;font-size:16px}
+.opt.sel{border-color:var(--sea);background:color-mix(in srgb,var(--sea) 14%,var(--bg))}
+.opt.gone{opacity:.25;pointer-events:none}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.sheet{position:fixed;left:0;right:0;bottom:0;padding:18px max(4vw,16px) 22px;transform:translateY(110%);transition:transform .22s}
+.sheet.on{transform:none}
+.sheet.ok{background:color-mix(in srgb,var(--ok) 18%,var(--bg));border-top:3px solid var(--ok)}
+.sheet.no{background:color-mix(in srgb,var(--bad) 16%,var(--bg));border-top:3px solid var(--bad)}
+.sheet .in{max-width:640px;margin:0 auto;display:grid;gap:8px}
+.sheet h3{margin:0;font-size:22px}.sheet.ok h3{color:var(--ok)}.sheet.no h3{color:var(--bad)}
+.sheet p{margin:0;font-size:15px;white-space:pre-line}
+.sheet .btn{justify-self:stretch;margin-top:6px}
+.sheet.ok .btn{background:var(--ok)}.sheet.no .btn{background:var(--bad)}
+.res{text-align:center;padding-top:40px}
+.res h2{font-size:clamp(32px,6vw,44px);line-height:1.05;margin:10px 0}
+.res .big{display:flex;justify-content:center;gap:14px;margin:22px 0;flex-wrap:wrap}
+.res .big div{border:2px solid var(--line);border-radius:14px;padding:12px 20px;min-width:120px}
+.res .big b{display:block;font-size:28px}
+.res ul{text-align:left;padding:0;list-style:none;display:grid;gap:8px;margin:10px 0 24px}
+.res li{background:var(--card);border-radius:12px;padding:10px 14px;font-size:15px}
+</style>
+
+<script>
+{
+// 무역 용어: 에듀윌 무역영어 1급 부가자료 '무역용어 120선'의 용어와 설명
+const TW=[["감면","감세와 면세를 총칭하는 말(수입 물품이 법률에서 정하는 일정한 요건을 갖춘 경우 적용)"],["감세","납세의무의 일부를 면제하여 납부할 세액을 경감하는 것"],["거래당사자","거래에 관여하는 사람"],["격지자","의사표시가 발신되면 그것을 전달받기까지의 일정 시간이 필요한 자"],["결제 (Honour)","•신용장이 일람지급에 의하여 사용될 수 있는 경우 일람 후 지급하는 것\n•신용장이 연지급에 의하여 사용될 수 있는 경우 연지급을 확약하고 만기일에 지급하는 것\n•신용장이 인수에 의하여 사용될 수 있는 경우 수익자에 의하여 발행된 환어음을 인수하고 만기일에 지급하는 것"],["고지의무","보험계약자는 보험계약 시 보험의 인수 여부및 계약 내용의 결정에 영향을 줄 수 있는 모든 중요사실을 통지하는 의무"],["관세선","•관세에 관한 법률 규제가 이루어지는 경계선\n•통상 국경선과 일치하나 보세구역, 자유무역지역 등으로 인해 항상 일치하지는 않음"],["구제 (Remedy)","일정한 권리가 침해되는 경우 그러한 침해를 방지하거나 보상하게 하는 것\n•대륙법계: 현실적 이행을 강제하는 방법으로 발달\n•영미법계: 손해를 배상하게 하는 방법으로 발달"],["국제 카르텔","유사사업 간에 결성되는 담합"],["국제투자 (해외투자)","국가 간 장기자본 이동의 형태\n•외국의 설립법인에 대한 투자를 통해 장기적인 경제관계를 맺기 위한 행위\n•직접 영업소를 설치하여 해외사업 활동을 하기 위해 자금을 지급하는 행위"],["기납분증","기초원재료 납세증명서를 근거 서류로 하여 발급한 분할증명서"],["기본당사자","•신용장의 기본당사자: 개설은행, 확인은행 (있는 경우), 수익자\n•보험계약의 기본당사자: 보험자, 보험계약자, 피보험자"],["기성고율","이미 완성된 부분에 투입된 공사비의 비율"],["기탁계정","은행 등 제3자에게 자금을 위탁하고 일정 조건이 충족되었을 때 특정인에게 지급하는 예탁금 계정"],["기한부 신용장","환어음 제시 후 일정 기간이 경과한 후 대금지급을 확약하는 신용장으로 Usance L/C라고도 함"],["GATT","•서비스가 포함되어 있지 않고 ‘상품에 한정된’ 관세 및 무역에 관한 일반 협정\n•추후 GATT를 그대로 인정하면서 서비스무역에 대해 투명성과 경제통합, 최혜국대우에 관해 합의가 이루어졌는데, 이것이 WTO 협정임"],["나용선","•선박만을 말함\n•선주가 선체만을 일정 기간 용선자에게 임대해 줌"],["내항성","선박이 운항에 필요한 선체, 승무원, 연료 등 을 충분히 갖추고 항해를 무사히 종료할 만큼의 능력"],["누손","액체 화물이 누출되어 일어나는 손해"],["단위탑재 용기(ULD)","화물을 보호하고 화물을 규격화하여 운송수단에 싣는 데 용이하도록 설계한 용기(컨테이너, 파레트, 이글루 등)"],["담보","특정 조건의 준수를 보증하는 보험계약자의 약속(피보험자가 담보를 위반할 경우 보험자는 위반시점부터 보상에 대해 면책됨)"],["대금 상환 방식","단순 송금방식과 달리 수입상이 물품 또는 서 류가 인도될 때 또는 인도된 후에 대금을 지급하는 방식"],["대항선","동맹선사항로에 투입된 비가맹선을 퇴출하기위해 투입되는 선박"],["대화자","의사표시가 발신되면 즉시 전달받을 수 있는 사람"],["동산(動産)","유동적인 물건"],["동종·동질 물품","해당 수입 물품의 생산국에서 생산된 것으로 서 물리적 특성, 품질 및 소비자 등의 평판을 포함한 모든 면에서 동일한 물품(외양에 경미한 차이가 있을 뿐 그 밖의 모든 면에서 동일한 물품을 포함)"],["랜드브리지","•육·해로상의 복합운송이 실현됨에 따라 해상-육상-해상으로 이어지는 운송구간 중육상구간을 말하며 해상과 해상을 잇는 교량의 역할을 함\n•컨테이너 사용으로 국제운송 루트가 다양해지면서 해상운송과 육상운송을 연계하여 수송시간과 비용을 절감하기 위해 사용하고 있음"],["매입 (Negotiation)","일치하는 제시에 대하여 지정은행이 지정은행에 상환해야 하는 은행영업일 또는 그 전에 대금을 지급함으로써 또는 대금지급에 동의함으로써 환어음(지정은행이 아닌 은행 앞으로 발행된 것) 또는 서류를 매수하는 것"],["면세","납세의무의 전부를 면제하여 납부할 세액을 경감하는 것"],["명시담보","담보 내용을 보험증권에 명시 또는 첨부하여 담보의 내용이 육안으로 식별될 수 있도록 보증된 담보(담보에 대한 형식적 내용이 없더라도 담보의 의사로 추정되는 용어를 사용하였다면 인정)"],["모라토리움","전쟁, 공황 등으로 인해 경제계가 혼란스럽고 채무이행이 어려워져 국가 공권력에 의해 채무의 이행을 일정 기간 연기하는 일"],["무상계약","계약 당사자가 쌍방일지라도 상호 대가가 없는 계약"],["무역금융","수출업체 등에 대하여 ‘물품의 수출 및 용역의 제공’을 통한 외화획득을 위하여 수출 물품의 생산, 원자재 및 완제품 구매에 필요한 자금을 지원하는 단기 원화자금 대출"],["무역클레임","거래 상대방에게 단순한 불평을 넘어서 약정된 계약의 위반으로 상실된 자신의 권리나 이 익의 구제 또는 손해배상을 청구하는 것"],["묵시담보","보험증권에 명시되지 않지만 해상보험 계약 체결의 행위 자체에서 묵시적으로 보증된 담보"],["물적손해","직접적인 손해로, 특정인이 일정한 물체에 대한 경제적 이해관계를 통해 입은 재산 및 금전상의 손해"],["반덤핑","외국 물품이 정상가격 이하로 수입되어 국내산업이 실질적인 피해를 입거나 입을 우려가 있을 경우, 정상가격과 덤핑가격 차액의 범위내에서 수입품에 관세를 부과하여 공정한 거래를 할 수 있도록 하는 제도"],["방산물자","•방위사업법에 의해 지정된 방위산업물자, 군용으로 연구 개발 중인 물자\n•연구 개발 후 무기 체계로 채택될 것이 예상되는 물자"],["배서","증권상의 권리를 양도하기 위해 증권에 필요사항을 기재하고 기명날인하여 상대방에게 인 도하는 행위"],["배선선복량","배를 배치하는 양"],["보세구역","수입 물품에 대하여 관세부과가 유보되는 구역"],["보험금액","보험계약 당사자 간의 합의에 의하여 약정된 금액으로 보험자가 부담하는 보상책임의 최고 한도액"],["보험증권","보험계약의 성립과 그 내용을 증명하기 위해보험자가 작성하고 기명날인 또는 서명하여 보험계약자에게 교부하는 증권"],["본선적재 부기 (On Board notation)","•본선적재의 표현\n•본선적재 일자의 표시\n•선박명 표시\n•도착항 표시"],["부보(cover)","선박이나 화물 등을 보험의 목적으로 보험에 가입하는 것"],["부합계약","•한쪽이 결정한 것을 상대 쪽이 그대로 따를 수밖에 없는 계약\n•일정 항로를 따라 여러 항구를 항해하므로 불특정 다수의 화주와 일일이 운송계약을 체결해야 하는 데, 이러한 번거로움을 피하기 위해 체결하는 계약"],["부선 (Barge)","항만 내에서 비교적 짧은 거리의 해상운송 시 사용하는 배"],["분손 또는 해손","보험목적물, 피보험이익의 일부가 멸실되거나 손상된 것"],["불가항력","•폭풍우, 낙뢰 등의 자연적 재해\n•동맹파업, 전쟁 등에 따른 비상위험"],["비용손해","물체의 멸실이나 파손과 관계가 없고 보험사고의 발생으로 손해경감이나 방지를 위해 지출된 비용"],["BOT (Build-Own-Operate-Transfer)","•도로·항만·교량 등의 인프라를 건조한 시 공자가 일정 기간 이를 운영해 투자비를 회수한 뒤 발주처에 넘겨주는 수주방식\n•건설(Build)하여 소유권을 취득한(Own) 후 국가에 귀속시키는 기부채납 방식(Transfer) 이며 민자산업 방식이라고도 함"],["BWT","수출업자가 보세구역의 보세창고에 미리 화물을 반입해 두고 수입업자와 계약을 확정한 뒤수입업자가 물품을 요청할 때 즉시 이를 판매하는 방식"],["살물 (Bulk Cargo)","곡물, 원유, 광물, 목재 등과 같이 포장하지 않은 채 운송되는 화물"],["상환방식","지급은행이 서류를 개설은행에 송부하고 자금청구는 상환은행에 할 수 있도록 하는 방식"],["생산물 분배 계약","유전 개발 참여사와 주최국(Host Country) 사이에 맺는 계약으로, 유전 개발사의 개발비용보전 후 개발사와 주최국이 생산물에 대해 받게 될 수익비율을 규정하는 계약"],["서비스무역","내국인과 외국인이 유통, 운수, 교육, 보험, 의 료, 정보통신 등 일반적인 상품이 아닌 용역을 주고받는 무형의 국제거래(무역형태가 복잡)"],["선비","•항해 중 소비되는 연료, 윤활유, 식료품 등의 비용\n•선박화물 운임에 속하지 않는 피보험 이익"],["선적","선박에 적재하는 것뿐만 아니라 우편의 발송, 운송을 위한 인수, 우편수령일, 접수일 및 복합운송을 이용하는 경우 수탁의 뜻을 표현하는 것으로 해석"],["선적서류","•매수인에게 대금의 지급을 청구하기 위하여 은행을 통해 매수인에게 송부하는 서류\n•운송서류, 상업송장, 보험서류, 기타 서류를 포함한 일체의 서류를 말함"],["세번","관세율표상 분류된 상품번호"],["소구권","어음을 가지고 있는 사람이 지급거절을 당했을 때 이전 소지인이나 발행인에게 상환을 청구할 수 있는 권리"],["소손해면책","일정률 이하의 손해는 책임지지 않음"],["수출신고 필증","•수출신고가 완료된 이후에 세관에서 발급하는 증명서\n•수출자는 이것을 제시해야만 본선선적 또는 항공기 적재 가능"],["수출입보험","해상보험으로 구제하기 어려운 신용위험, 비상위험에 대해 수출자, 생산자 또는 수출자금을 대출해 준 금융기관이 입는 불의의 손실을 보상함으로 수출 진행을 도모하기 위한 비영리 정책보험"],["스프레드","대출자의 신용에 따라 부여하는 가산 금리"],["시공","토목공사, 건축공사, 플랜트 설치공사를 수행하는 것"],["신디케이션","은행과 같은 금융기관이 차관을 추진하기 위해 차관단을 구성하는 활용"],["COD","현물상환 방식으로, 수입업자가 상품을 검사한 후 인도받으면서 대금을 검사한 후 치루는 방식"],["CWO","주문과 동시에 현금결제가 이루어지는 조건으로, 물품 선적 또는 인도 전에 지급하는 방식"],["알선","분쟁이 있는 당사자 간에 화해가 이루어지지않을 경우, 제3자가 상호 화해하도록 노력하는 일"],["양하","화물을 육지에 내리는 일"],["역환 방식","환어음은 매도인에게서 매수인에게로 제시되지만 대금은 매수인에게서 매도인에게 결제되는 방식"],["열거책임 주의","보험자가 책임지는 위험은 구체적으로 열거하고 열거되지 않은 위험은 책임지지 않음"],["외화가득율","외화획득액에서 외화획득용 원료의 수입금액을 공제한 금액이 외화획득액에서 차지하는 비율"],["요구불","확인 후에 바로 지급하는 것"],["요구조건서","시공 후 발생되는 시공자와 발주자 간 책임소재를 밝히는 기준"],["요물계약","의사의 합의 이외에 물건의 인도, 소유권의 이 전과 같은 법률사실이 없으면 성립되지 않는 계약(소비대차, 사용대차, 임차 등)"],["요식계약","매매당사자의 의사표시가 서면이나 그 밖의 일정한 방식에 따를 것을 요하는 계약"],["요율(Rate)","•항공운송기업이 화물운송의 대가로 징수하는 운임의 정도나 비율\n•중량 또는 용기단위당 금액으로 표시함"],["용선자","배를 빌리는 자"],["운임결정","항공화물 운임은 국제항공운송협회가 제정한 운임요율표를 국제적으로 사용하여 결정함"],["위부 (Abandonment)","피보험자가 보험자에게 보험의 목적에 대한 손해를 전손으로 추정하도록 하기 위해서 소유권과 제3자에 대한 구상권을 보험자에게 양도하는 것"],["위약 물품","무역계약에서 약정한 물품과 실제 수입된 물품이 상이하여 수입자가 클레임을 제기한 후 해당 물품을 다시 외국으로 반출하거나 폐기하기로 한 물품"],["유사 물품","해당 수입물품의 생산국에서 생산된 것으로 서 모든 면에서 동일하지는 않지만 동일한 기능을 수행하고 대체 사용이 가능할 수 있을 만큼 비슷한 특성과 구성요소를 가지고 있는 물품"],["인수 (Acceptance)","수익자가 발행한 기한부어음과 신용장 조건에 일치하는 서류를 어음지급인에게 제시하면 어음을 인수하고 만기에 지급하는 것"],["일람출급 (sight)","서류접수 익일부터 5영업일 이내의 기간 내에 지급"],["A/D Charge","수익자가 발행한 기한부 환어음을 인수하고 할인할 때 발생하는 수수료"],["European D/P","•수출상이 물품을 선적한 후에 해외의 수입상 거래은행으로 선적서류를 송부하여 수입상에게 제시하도록 하며, 수입상은 본인의 거래은행을 통하여 선적서류를 수령하고 동시에 결제 대금을 송금하는 형태의 거래\n•COD, CAD 거래의 변형으로 환어음이 발행되지 않는 특징으로 D/P와 구분됨"],["UN/EDIFACT","행정, 상업 및 운송부문에 관한 UN의 전자 데이터 문서교환표준"],["UNCITRAL","국제연합(UN) 총회의 보조기관인 국제상거래법위원회"],["적재","화물을 본선의 갑판 위나 선창에 올려놓는 일"],["전략물자","핵무기, 생화학무기, 미사일, 재래식 무기뿐만아니라 무기의 개발이나 제조의 여지가 있는 물품과 기술"],["전자무역 결제","국가 간 상품 매매에 수반되는 물품 대금의 지급을 신용카드, 전자수표, 전자 자금이체, 전자화폐를 이용하여 결제하는 것"],["전자적 형태의 무체물","•소프트웨어\n•부호·문자·음성·음향·이미지·영상 등을 디지털 방식으로 제작하거나 처리한 자료또는 정보 등으로 산업통상자원부장관이 정하여 고시하는 것(영상물·음향·음성물, 전자서적,데이터베이스)"],["절충교역 거래","외국에서 고가의 군수품을 수입할 때 그 대가 로 관련 기술을 이전하거나 국산 무기를 수출하는 거래"],["조건변경 (Amendment)","수익자가 수령한 신용장 전체의 효력은 유지하되 그 내용의 일부를 수정하거나 변경하는 것"],["지급확약 (Aval)","Approval. 일종의 어음 보증으로, 수입상(지급인)의 거래은행이 환어음(약속어음)에 지급보증의 문언을 기재하고 서명하는 행위"],["지식재산권","•지적 활동으로 인해 발생하는 재산권\n•상표권, 저작권과 저작인접권, 품종보호권, 지리적표시권 또는 지리적표시, 특허권, 디자인권"],["차관자금","정부가 외국의 정부나 법인과 체결한 공공차관협약에 따라 도입하는 자금"],["차기(Debit) 방식","지정은행이 개설은행의 계좌를 보유하여 바로 인출할 수 있는 방식"],["차변표","수출과 관련하여 정산되지 않은 대금이나 누락 금액 등을 청구할 때 이용되는 서식"],["착화통지처 (Notify Party)","화물의 도착통지를 받는 당사자로, 신용장 거래에서 consignee는 신용장 개설은행이 되며 실제 화주(수입자)는 Notify Party에 기재됨"],["청약의 유인","예비적 교섭(Preliminary Negotiation)이며, 타인 을 권유하여 자기에게 청약하도록 하는 행위"],["추심","금융서류나 상업서류의 소지자가 대금 회수를 거래은행에 위임하고 위임받은 은행은 지급인 소재의 은행에 서류를 송부하여 대금을 회수하는 행위"],["취소 (Cancellation)","유효하게 개설된 신용장의 내용을 취소하여 그 효력을 해지하는 것"],["컨소시엄","•공통의 목적을 위한 조합\n•정부나 공공 기관이 추진하는 대규모사업에 여러 업체가 한 회사의 형태로 참여하는 것"],["파손화물 보상장 (Letter of Indemnity)","화물의 손상은 수출자가 책임지고 도착항에서 수하인이 손해 배상을 요구해도 선박회사는 면책된다는 뜻을 기재한 보상장"],["포괄책임 주의","보험자가 법정면책위험 이외의 해상위험 일체를 담보함"],["플랜트","기계와 장치를 기술적으로 복합화하여 생산자가 목적으로 하는 원료 또는 중간재, 최종 제품을 제조할 수 있는 생산 설비"],["하역","•본선에서의 화물 적재 및 양하\n•양륙장소에서 화물을 분류하고 정리하는 등 화물의 반출에서부터 양륙 뒤의 정리에 이 르기까지의 모든 화물 처리 작업을 말함"],["하자 (Discrepancy)","•신용장의 조건과 일치하지 않거나 모순되는 것\n•서류의 하자는 서류 수리거절의 원인이 되고 대금 지급을 상환받지 못하는 결과를 초래함"],["할증료 (Surcharge)","일정 항로를 취항하는 정기선이 기항하는 항구 간의 기본운임 외에 특별히 인상하거나 부과하는 운임"],["해상보험","손해보험의 일종으로 해상위험에 의해 발생하는 손해보상을 약정하는 보험"],["해상위험","•해상고유의 위험(침몰, 좌초, 악천후, 충돌, 행방불명 등)\n•해상위험(화재, 강도, 투하, 선장 및 선원의 악행, 해적)\n•전쟁위험\n•기타 보험증권에 열거된 위험 등"],["협회적하 약관","보험자와 보험계약자 사이에 체결되는 보험계약의 내용을 구성하는 정형화된 약관"],["혼재 (Consolidation)","하나의 선박에 여러 가지 화물을 섞어서 쌓거나 싣는 일"],["화인","수출품 포장 외장에 기호, 번호 등을 표시하여 화물을 식별할 수 있도록 한 것"],["화주","화물을 소유하고 있는 자"],["화체(化體)한 서류","증권, 금액을 나타내는 서류 등으로 물권의 권리를 나타낸 것"],["확인","•신용장에 의해 발생되는 어음을 지급, 인수, 매입하겠다는 약속을 추가하는 행위\n•일치하는 제시에 대하여 결제(honour) 또는 매입하겠다는 개설은행의 확약에 추가하여 확인은행이 하는 확약"]];
+// 무역영어 영단어: 구글 시트 '무역영어' 탭(단어, 뜻)에서 가져옴, 50개씩 한 유닛
+const VW=[["a number of","다수의"],["a series of","일련의"],["a wide range of","다양한"],["abandonment","위부, (권리) 포기"],["accept your assurance that","귀사가 ~할 것이라고 믿다"],["acceptable","허용할 수 있는"],["acceptance","승낙; 인수"],["accommodate","부응하다, 수용하다"],["accordingly","그에 맞게, 그런 이유로"],["adequate","충분한, 적절한"],["advanced","선진의, 첨단의"],["afford (to)","(~을 살·할·금전적·시간적) 여유(형편)가 되다"],["agency","대리점, 대리업"],["agent","대리인; 중개인"],["allow","허용하다, 허락하다"],["allowance","공제액, 할인; 비용; 용돈"],["alongside","~옆에, ~과 함께"],["alteration","변경"],["amendment","(신용장) 조건변경, 수정"],["an amount of","~(만큼)의 금액"],["annually","매년"],["anticipate","예상하다; 기대하다"],["applicant","(신용장) 개설의뢰인, 지원자"],["apply","적용하다; 신청하다, (신용장 개설을) 의뢰하다"],["appreciate","감사하다; 가치가 오르다"],["appreciation","감사; 가치 상승, 평가절상"],["appropriate","적절한, 알맞은"],["approval","승인"],["approximately","대략, 거의"],["arbitration","중재"],["arrange an appointment","약속을 잡다"],["arrive","도착하다"],["as a consequence","~의 결과로"],["as agreed","합의된 대로"],["as far as","~하는 한; ~에 까지"],["as per","~에 따라"],["as soon as","~하자마자"],["assorted","여러 가지의, 종합의"],["at least","적어도, 최소한"],["at one's expense","~의 비용으로"],["at present","현재는"],["attach","첨부하다"],["attention","주의, 주목"],["authority to","~할 권한"],["automobile","자동차; 자동의"],["avoid","피하다"],["awkward","어색한"],["balance","(계정) 잔액; 균형"],["based in","~에 기반을 둔"],["be accompanied by","~을 동반하다"],["be committed to","~에 헌신하다"],["be compelled to","어쩔 수 없이 ~하다"],["be considered as","~라고 여겨지다"],["be disappointed about","~에 실망하다"],["be due to","~할 예정이다"],["be engaged in","~에 종사하고 있다"],["be entitled to","~할 권리가 있다"],["be grateful for","~에 대해 감사하다"],["be impressed with(by)","~에 감명받다"],["be interested in","~에 관심이 있다"],["be involved in","~과 관계되다"],["be pleased(happy) to","~해서 기쁘다"],["be responsible for","~에 책임이 있다"],["be similar to","~과 비슷하다"],["be subject to","~을 조건으로 하다"],["be suited to","~에 적합하다, 잘 맞다"],["be to","~해야만 한다"],["be transferred to","~에게 양도하다"],["be unable to","~을 할 수 없다"],["be willing to","기꺼이 ~하다"],["bear","감당하다, 부담하다; 견디다; 곰"],["behind schedule","예정보다 늦게"],["beneficiary","(신용장상의) 수익자"],["bill of exchange","환어음(=draft)"],["Bill of Lading(B/L)","선하증권"],["bind","구속하다, 묶다"],["bulk carrier","벌크선"],["call for","요청하다, 요구하다"],["carefully","신중히, 조심스럽게"],["carriage forward","운임은 수취인 지불로"],["certificate of origin (C/O)","원산지 증명서"],["charge","비용; 청구하다"],["charter","용선계약, 용선계약서"],["check","수표; 확인하다"],["clarify","명확하게 하다"],["clause","조항, 절"],["clear out","정리하다, 처리하다; 청소하다"],["clearly","분명히, 알기 쉽게"],["collecting bank","추심은행"],["commercial bill","상업어음"],["commission","수수료"],["commitment","헌신; 약속"],["common safety","공동 안전"],["compared with","~과 비교하여"],["compensate","보상하다"],["compensation","보상, 보상금"],["compete with","~과 경쟁하다"],["competitive","(가격이) 저렴한, 합리적인"],["compile","작성하다, 편집하다"],["complete","작성하다; 완료하다; 완전한"],["component","부품, 구성요소"],["comprehend","이해하다"],["concerning","~에 관한"],["confidence","확신"],["confirm","확인하다"],["confirmed L/C","확인신용장"],["consider","고려하다"],["consignment","탁송, 배송"],["consular invoice","영사송장"],["container yard(CY)","컨테이너 야적장"],["context","문맥"],["conveyance","수송, 운송"],["corporation","회사"],["correctly","정확하게"],["correspondence","서신; 관련성"],["correspondent","(타지역) 거래점"],["courier service","운송 서비스"],["cover","다루다, 포함시키다"],["coverage","범위"],["credit enquiry(inquiry)","신용조회"],["credit department","신용담당부서"],["credit reference","신용조회처"],["credit risk","신용 위험"],["credit standing","신용상태"],["customs","세관, 관세"],["D/A","인수인도조건"],["D/P","지급인도조건"],["deal with","~과 거래하다"],["decade","10년"],["decide","결정하다"],["declare","분명히 말하다; (세금을) 신고하다"],["decrease","감소하다, 줄이다; 감소"],["default","체납하다, 이행하지 않다"],["defective","결함이 있는, 하자있는"],["del credere commission","지급보증 수수료"],["delay","미루다, 지연시키다, 지체"],["Delivery Order(D/O)","화물인도지시서"],["demand","수요; 요구하다"],["demonstration","시연"],["depreciate","가치가 하락하다, 절하하다"],["description","설명, 묘사"],["device","기구, 장치"],["digit","(0-9까지의) 숫자"],["diminish","줄어들다, 약해지다"],["diplomatic","외교의"],["discountable","할인 가능한"],["discrepancy","불일치, 차이"],["dispatch","발송하다; 발송"],["display","전시하다, 진열하다; 전시, 진열"],["disposal","양도; 처리, 처분"],["dispute","논쟁을 벌이다; 논쟁"],["dissatisfaction","불만"],["distributor","유통업자"],["divulge","(비밀을) 알려주다, 누설하다"],["do business","사업하다"],["dock","부두에 대다; 부두"],["documentary credit","화환 신용장"],["domestic","국내의"],["doubt","의심"],["drafts drawn under","~하에 발행된 환어음"],["draw on","(~을 지급인으로 하여 환어음을) 발행하다"],["due to","~때문에"],["duplicate","부본"],["duration","(지속) 기간; 지속"],["electric shaver","전기 면도기"],["element","요소, 구성요소"],["enable A to","A가 ~하는 것을 가능하게 하다"],["enclose","동봉하다"],["endorse","배서하다"],["engine displacement","엔진 배기량"],["enquire(inquire)","문의하다, 조회하다"],["ensure","보장하다"],["entirely","전적으로, 완전히"],["equipment","장비, 설비"],["essential","필수적인"],["establish","발행하다, 설립하다"],["estimate","견적서; 견적을 내다"],["evaluation","평가"],["exclusive","독점적인, 배타적인"],["exhibition","박람회"],["expertise","전문지식, 전문기술"],["expiry date","유효기일"],["export tax","수출세"],["exporting country","수출국"],["extend","연장하다"],["factoring","팩토링"],["favorably","호의적으로"],["fee","요금"],["feel free to","~을 마음 놓고 하다"],["figure","수치; 숫자; 계산"],["finance","재정을 처리하다; 재정"],["firm","회사; 확고한"],["firm offer","확정청약"],["Fixture note","선복확약서"],["fluctuation","파동, 변동"],["following","다음에 나오는"],["forfaiting","포페이팅"],["forward","전달하다; ~ 앞으로"],["forwarder","화물운송주선업[주선인]"],["freight","운임, 화물"],["fulfil","이행하다, 성취하다"],["fully","전적으로"],["further","추가의, 더"],["garage","차고"],["garment","의류"],["general average","공동해손"],["geographic reach","지리적 범위"],["goods","물품"],["Governing Law","준거법"],["grant","주다, 수여하다, 승인하다; 보조금"],["guarantee","보장하다, 보증하다"],["guaranty","보증물, 담보"],["handle","처리하다"],["have no choice but to","~하지 않을 수 없다"],["hesitate","망설이다, 주저하다"],["if any","만약에 있다면"],["immediate","즉각적인"],["imply","의미하다; 함축하다"],["in a row","연이어, 계속해서"],["in accordance with","~에 따라서"],["in addition to","~에 더하여"],["in advance","미리"],["in both cases","두 경우 모두에"],["in common","공통으로"],["in consideration of","~을 고려해 볼 때"],["in favor of A","A를 수익자로 하여"],["in good order (condition)","정상적인 상태로"],["in nature","사실상, 완전히"],["in relation to","~과 관련된"],["in strict confidence","기밀로, 비밀로"],["in(with) reference to","~에 관한"],["including","~을 포함하여"],["inconvenience","불편"],["incorporate","포함하다, 회사의"],["increase","증가하다"],["incur","발생시키다, 초래하다"],["independently","독립적으로"],["infer","암시하다"],["infer from","~으로부터 유추하다"],["inform A of B","A에게 B를 알리다"],["Infringement Clause","권리침해 조항"],["initial","최초의, 초기의"],["inquiry","조회, 문의, 조사"],["instruct","지시하다"],["insurance certificate","보험증명서"],["insurance cover","보험 보장 범위"],["insurance policy","보험증권"],["insurance premium","보험료"],["intend to","~하려고 생각하다"],["interest","~의 관심을 끌다; 이자"],["interest rate","이자율"],["invalidate","무효화하다"],["investment","투자"],["invoice","송장"],["irrevocable L/C","취소불능 신용장"],["issue","발행하다; 쟁점, 사안; (잡지) 호"],["issuing bank","발행은행, 개설은행"],["it appears that","분명히 ~인 것 같다, ~으로 보인다"],["it is essential that","~하는 것은 필수적이다"],["it is not possible to","~하는 것은 불가능하다"],["jettison","투하"],["keen","강렬한; 깊은"],["large order","대량주문"],["latest shipment date","최종선적일"],["leaving","~으로부터 떠나는, ~발"],["Letter of Indemnity(L/I)","파손화물보상장"],["Letter of Guarantee (L/G)","화물선취보증서"],["letter of(made on) 날짜","~일자(에 작성된) 편지"],["levy","부과하다, 징수하다"],["limit","한도, 제한"],["local","현지인, 주민; 지역의"],["look for","찾다, 탐색하다"],["look forward to","~하기를 학수고대(기대)하다"],["loss","손실(분)"],["loyalty","충성, 신의"],["luster","영예, 영광; 빛"],["M/S(Motor ship)","기선"],["machinery","기계; 기계류"],["make certain","확실히 하다, 확인하다"],["make effort to","~을 하는데 최선을 다하다"],["makes sense","타당하다; 이해하기 쉽다"],["manufacturer","제조업자, 제조사"],["marine adventure","항해"],["massive","막대한"],["material","원료, 자료"],["maturity date","만기일"],["means of transport","운송수단"],["meet","충족시키다; 만나다"],["merchandise","상품, 물품; 판매하다"],["method","방법"],["missing goods","분실품"],["movement","이동; 운동"],["mutually","상호 간에"],["nature","성질, 습성; 자연"],["nego bank","매입은행, 네고은행"],["negotiable","매입 가능한, 협상 가능한"],["negotiation","매입; 협상"],["nominated","지정된"],["nonconforming","순응하지 않는, 일치하지 않는"],["nonmetallic","비금속의"],["nonrecourse","소구불능의"],["nontransferable","양도불능의"],["normally","보통, 정상적으로"],["noticeable","현저한, 주목할 만한"],["notify A of B","A에게 B를 알리다"],["numerous","수많은"],["obligation","의무"],["obtain","획득하다"],["occasion","기회, 때, 경우; ~을 야기하다"],["occur","발생하다"],["ocean bill of lading","해양 선하증권"],["off net[list] price","정가에서 할인하여"],["offer","제공하다, 청약"],["official","공식적인; 공무원"],["on a ~ basis","~의 방식으로"],["on behalf of","~을 대신하여"],["on or before 날짜","해당 날짜 즈음에 (전후 ±5일, 총 11일)"],["once","~하면, ~할 때"],["open account","O/A, 청산계정"],["open cover","포괄예정보험"],["operate","영업하다; 작동되다, 조작하다"],["opportunity","기회"],["originally","원래, 본래"],["otherwise","그렇지 않으면"],["outlay","경비[지출]"],["outstanding","미지급된; 뛰어난"],["overdue","기한이 지난, 연체된"],["owe","(갚아야 할 것을) 소유하다, 빚지다"],["owing to","~때문에"],["packing list","포장명세서"],["pair","쌍, 짝"],["part","부품; 부분"],["partial loss","분손"],["partial shipment","분할선적"],["particular average","단독해손"],["particulars","명세, 상세"],["passage","구절; 통로"],["patience","인내(력)"],["payment","결제"],["pcs.(pieces)","한 개"],["perform","이행하다, 실행하다"],["place an order","주문하다"],["place an order with A","A에게 주문을 하다"],["place of destination","도착지"],["plumbing","배관"],["policy","방침, 정책"],["port of discharge","양륙항"],["postponement","연기"],["preceding","이전의"],["presentation","(서류의) 제시; 발표"],["prevent","방지하다, 예방하다"],["previous","이전의"],["price list","가격표"],["primarily","주로"],["principal","본인, 당사자; 주된"],["pro-forma invoice","견적송장"],["probably","아마도"],["procure","조달하다"],["product","생산물, 상품"],["prohibit","금지하다"],["promissory note","약속어음"],["prompt","신속한, 즉각적인"],["prospect","예측하다"],["provide A with B","A에게 B를 제공하다"],["provided that","~이라면"],["purchase order","구매주문서"],["quantity discount","수량할인"],["quay","부두"],["quotation","견적, 견적서"],["raise","인상하다, 들어올리다"],["range","(상품) 세트; 범위"],["rather","다소, 약간"],["reach","도달하다; 거리, 범위"],["reasonable","합리적인, 비싸지 않은"],["recently","최근에"],["reconsider","재고하다"],["recover","(손실을) 만회하다, 회복하다"],["recurrence","재발, 반복"],["red-clause L/C (packing L/C)","전대(선대) 신용장"],["reduce","줄이다"],["reduction(deduction) in price","가격 할인"],["refer to","~에 조회하다, ~에 적용되다"],["refit","수리; 수리하다"],["reflect","반영하다"],["regard","배려, 관심; ~이라고 여기다"],["regarding","~에 관한"],["regret","유감스럽게 생각하다, 후회하다"],["rejection","거절, 거부"],["related to","~과 관련된"],["reliable","믿을 만한, 신뢰할 만한"],["relief","안도, 경감"],["remain","남다, 남기다"],["reminder","독촉장"],["remittance","송금, 송금액"],["remitting bank","추심의뢰은행"],["repair","수리; 수리하다"],["rephrase","다른 말로 바꾸어 말하다"],["replace A with(by) B","A를 B로 교체하다"],["replacement","대체품, 교환품"],["represent","대표하다; 대신하다"],["representative","대표; 대리인"],["reputable","평판이 좋은, 존경할 만한"],["request for","~을 요청하다; ~에 대한 요청"],["require","필요로 하다, 요구하다"],["requirement","요구조건, 필요조건"],["reserve","예약하다; 보유하다"],["retailer","소매상, 소매업자"],["retain","유지하다"],["revenue","수익"],["revise","변경하다, 수정하다"],["revoke","취소하다"],["sacrifice","희생시키다; 희생"],["sailing date","출항일"],["sales contract","매매 계약서"],["sales promotion","판촉, 판매 프로모션"],["satisfactory","만족스러운; 충분한"],["secure","확보하다; 안전한"],["serve","제공하다"],["set out","제시하다"],["settle","해결하다, 결제하다"],["Severability Clause","가분성 조항"],["ship the goods","물품을 선적하다"],["shipper","화주"],["sight draft","일람출급 환어음"],["sight L/C","일람불 신용장"],["sincere","진심 어린"],["skew","굽음, 비뚤어짐"],["so far","지금까지"],["solution","해결, 해결책"],["solvency","지불 능력"],["sound","믿을만한, 타당한; 소리"],["specification","(설계)명세서, 설명서"],["specify","명시하다"],["SS(steam ship, S/S)","기선, (선박명 앞에서) 호"],["stagnant","침체된, 고여있는"],["state","말하다; 명시하다; 상태"],["steady","지속적인"],["stipulate","명기하다, 규정하다, 계약하다"],["stock","재고"],["subsequent","차후의, 그 다음의"],["subsequently","그 후에, 나중에"],["sue over","~에 대해 고소하다"],["suggest","제안하다"],["suitable","알맞은, 적절한"],["supplier","공급업자, 공급회사"],["supply A with B","A에게 B를 제공하다"],["surely","확실히, 분명히"],["surpass","(범위를) 넘다, 초월하다"],["sustain","유지하다, 지속시키다"],["take over","대체하다; 인수하다"],["tend to","~하는 경향이 있다"],["tenor of draft","환어음의 결제기일"],["terms and conditions","조건"],["therein","그 안에"],["third party","제3자"],["thoroughly","철저하게, 면밀히"],["time charter","기간용선계약"],["time frame","기간"],["total loss","전손"],["trade enquiry","거래 조회"],["trade fair","무역박람회"],["transaction","거래"],["transferable L/C","양도가능 신용장"],["transferring bank","양도은행"],["translation","번역"],["transportation","운송수단"],["Trust Receipt(T/R)","수입화물대도"],["trustworthy","신뢰할 수 있는"],["turn over","넘기다, 주다"],["under such circumstances","그러한 상황에서"],["unforeseen","예측하지 못한"],["unfortunately","유감스럽게도, 불행하게도"],["unit","(상품) 한 개; (작은) 기구, 장치"],["unit price","단가"],["unload","양륙하다, 물건을 내리다"],["unnecessary","불필요한"],["up to","~까지"],["up to par","~에 달하는, ~에 부흥하는"],["upon receipt of","~을 접수하면, 접수한 즉시"],["urgent","긴급한"],["usance L/C","기한부신용장"],["valuable","귀중한, 값비싼"],["value","가치; 소중하게 생각하다"],["verify","확인해 주다, 확인하다"],["vessel","선박, 배"],["violation","침해, 위반, 위해"],["volume discount","대량 구매 할인"],["warehouse","창고"],["warranty","품질보증서"],["whereas","반면에"],["whether","~인지 아닌지"],["wholesale","도매하다; 도매의"],["wholly","전적으로, 완전히"],["with a capacity of","~의 용량으로"],["with effect from 날짜","~부터 유효한"],["with regard to","~에 관한"],["with respect to","~에 관한"],["withdraw","철회하다; 빼내다"],["without delay","지체 없이"],["would appreciate if you could","~해 주신다면 감사하겠습니다"]];
+const PAL=['#e8552d','#0f6e6e','#2f6fb5','#8a3b5c','#b07a0e'];
+const VU=[];for(let i=0;i<VW.length;i+=50){const w=VW.slice(i,i+50);VU.push({id:'v'+(i/50+1),c:PAL[(i/50)%5],t:`${w[0][0]} – ${w[w.length-1][0]}`,d:`단어 ${w.length}개`,w})}
+const ALL=[...TW.map(([en,df])=>({en,ko:'',df,u:'t',k:'t:'+en})),...VU.flatMap(u=>u.w.map(([en,ko])=>({en,ko,df:'',u:u.id,k:'v:'+en})))];
+// 화면에는 컨테이너 2개만. 하위 유닛(u)은 오답 선택지를 비슷한 주제에서 뽑는 데만 씀
+const CATS=[{id:'trade',c:'#e8552d',t:'무역 용어',d:'무역용어 120선 · 설명을 보고 어떤 용어인지 고르기',f:w=>w.df},
+  {id:'vocab',c:'#0f6e6e',t:'영단어',d:'무역영어 시험 빈출 단어 · 숙어',f:w=>!w.df}];
+const byCat=c=>ALL.filter(c.f);
+const mask=w=>{let d=w.df;const m=w.en.match(/^(.*?)\s*\((.*?)\)\s*$/),names=m?[m[1],m[2]]:[w.en];
+  const gen=['신용장','용기','대금','방식','물품','계약','결제','거래','서류','약관'];
+  names.push(...w.en.split(/[ ()·]+/).filter(x=>!gen.includes(x)));
+  for(const n of names.map(x=>x.trim()).filter(x=>x.length>=2).sort((a,b)=>b.length-a.length))d=d.split(n).join('○○');return d};
+const KEY='tradeQuiz.v1';
+let S={xp:0,streak:0,last:'',done:{},st:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const st=w=>S.st[w.k]||(S.st[w.k]={c:0,w:0});
+const weak=()=>ALL.filter(w=>(S.st[w.k]||{}).w>0);
+const app=document.getElementById('app');
+
+function bar(){
+  const y=dstr(new Date(Date.now()-864e5)),t=dstr(new Date());
+  if(S.last!==t&&S.last!==y)S.streak=0;
+  document.getElementById('sStreak').textContent=S.streak;
+  document.getElementById('sXp').textContent=S.xp;
+}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t.replace(/\(.*?\)/g,''));u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+function home(){
+  bar();
+  const wk=weak().length;
+  app.innerHTML=`<div class="wrap home">
+  <h1>오늘의 컨테이너를 고르세요</h1>
+  <p class="lead">레슨 하나에 10문제, 하트 5개. 두 번 이상 맞히면 '익힘'으로 칩니다. 틀린 것은 오답 복습에 쌓입니다.</p>
+  <div class="yard">${CATS.map((c,j)=>{const ws=byCat(c),m=ws.filter(w=>(S.st[w.k]||{}).c>=2).length,p=Math.round(m/ws.length*100);return `
+    <button class="ctr" style="--c:${c.c}" data-c="${j}"><span class="no st">${String(j+1).padStart(2,'0')}</span>
+    <span class="t">${esc(c.t)}</span><span class="d">${esc(c.d)}</span>
+    <span class="m"><span>익힘 ${m}/${ws.length}</span><span>레슨 ${S.done[c.id]||0}회</span></span>
+    <span class="meter"><i style="width:${p}%"></i></span></button>`}).join('')}</div>
+  <div class="side"><button class="btn" id="rev" ${wk<4?'disabled':''}>오답 복습 (${wk})</button>
+  <button class="btn alt" id="mix">전체 섞어 풀기</button></div>
+</div>`;
+  app.querySelectorAll('.ctr').forEach(b=>b.onclick=()=>{const c=CATS[b.dataset.c];start(byCat(c),c.id)});
+  document.getElementById('rev').onclick=()=>start(weak(),'review');
+  document.getElementById('mix').onclick=()=>start(ALL,'mix');
+}
+
+// 약한 단어일수록 자주 뽑음
+function pick(pool,n){
+  const out=[],p=[...pool];
+  while(out.length<n&&p.length){
+    const ws=p.map(w=>{const s=S.st[w.k]||{c:0,w:0};return 1+s.w*2+(s.c===0?1:0)-Math.min(s.c,4)*.2});
+    let r=Math.random()*ws.reduce((a,b)=>a+b,0),i=0;
+    while((r-=ws[i])>0)i++;
+    out.push(p.splice(Math.min(i,p.length-1),1)[0]);
+  }
+  return out;
+}
+const sameUnit=w=>ALL.filter(x=>x.u===w.u&&x!==w);
+function distract(w,k){const s=shuf(sameUnit(w));return (s.length>=k?s:shuf(ALL.filter(x=>x!==w))).slice(0,k)}
+
+function build(pool){
+  const qs=pick(pool,Math.min(9,pool.length)).map(w=>{
+    const s=st(w),t=w.df?'def':s.c===0?'mean':['mean','rev','rev'][Math.random()*3|0];
+    return {t,w,opts:shuf([w,...distract(w,3)])};
+  });
+  const pr=pick(pool,Math.min(4,pool.length));
+  if(pr.length===4&&pr.every(w=>w.ko))qs.splice(5,0,{t:'pairs',ws:pr});
+  return qs;
+}
+
+let L;
+function start(pool,id){L={id,qs:build(pool),i:0,hp:5,ok:0,miss:[],xp:0,combo:0};quiz()}
+
+function quiz(){
+  const q=L.qs[L.i],pc=L.i/L.qs.length*100;
+  const head=`<div class="qtop"><button class="x" id="quit" aria-label="그만하기">✕</button><div class="prog"><i style="width:${pc}%"></i></div>
+   <span class="hearts" aria-label="하트 ${L.hp}개"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>${L.hp}</span></div>`;
+  let body='';
+  if(q.t==='pairs'){
+    const L1=shuf(q.ws),R=shuf(q.ws);
+    body=`<p class="kind">짝을 맞추세요</p><div class="pairs">${[0,1,2,3].map(i=>`<button class="opt" data-s="l" data-k="${esc(L1[i].k)}">${esc(L1[i].en)}</button><button class="opt" data-s="r" data-k="${esc(R[i].k)}">${esc(R[i].ko)}</button>`).join('')}</div>`;
+  }else{
+    const w=q.w,lab=o=>q.t==='mean'?o.ko:o.en;
+    const pr={mean:[w.df?'이 용어의 뜻은?':'이 단어의 뜻은?',`<h2 class="prompt">${esc(w.en)}<button class="say" id="say" aria-label="발음 듣기">🔊</button></h2>`],
+      rev:['알맞은 영어 표현을 고르세요',`<h2 class="prompt">${esc(w.ko)}</h2>`],
+      def:['이 설명에 해당하는 용어는?',`<h2 class="prompt def">${esc(mask(w))}</h2>`]}[q.t];
+    body=`<p class="kind">${pr[0]}</p>${pr[1]}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><kbd>${i+1}</kbd>${esc(lab(o))}</button>`).join('')}</div>`;
+  }
+  app.innerHTML=`<div class="quiz">${head}${body}</div><div class="sheet" id="sheet" role="status"><div class="in"></div></div>`;
+  document.getElementById('quit').onclick=home;
+  const say=document.getElementById('say');if(say)say.onclick=()=>speak(q.w.en);
+  if(q.t==='pairs')pairs(q);else app.querySelectorAll('.opts .opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+}
+
+function answer(i){
+  const q=L.qs[L.i];if(q.done)return;q.done=1;
+  const good=q.opts[i]===q.w,bs=app.querySelectorAll('.opts .opt');
+  bs[q.opts.indexOf(q.w)].classList.add('good');
+  if(!good)bs[i].classList.add('wrong');
+  mark(q.w,good);
+  feedback(good,q.w.ko?`${q.w.en} — ${q.w.ko}`:q.w.en,q.w.df);
+}
+
+function mark(w,good){
+  const s=st(w);
+  if(good){s.c++;if(s.w>0)s.w--;L.ok++;L.combo++;L.xp+=10+(L.combo>=3?5:0)}
+  else{s.w+=1;L.hp--;L.combo=0;if(!L.miss.includes(w))L.miss.push(w)}
+  save();
+}
+
+function pairs(q){
+  let sel=null,left=4,bad=false;
+  app.querySelectorAll('.pairs .opt').forEach(b=>b.onclick=()=>{
+    if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel');return}
+    if(sel.dataset.k===b.dataset.k){[sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('gone')});st(q.ws.find(w=>w.k===b.dataset.k)).c++;save();sel=null;
+      if(--left===0){L.ok++;L.xp+=bad?5:15;feedback(true,bad?'모두 맞췄어요 (실수 있음)':'완벽해요!','')}}
+    else{const w=q.ws.find(x=>x.k===sel.dataset.k);[sel,b].forEach(x=>{x.classList.remove('sel','shake');void x.offsetWidth;x.classList.add('shake')});
+      if(!bad){bad=true;L.hp--;L.combo=0;st(w).w++;if(!L.miss.includes(w))L.miss.push(w);save();quizHearts()}
+      sel=null;if(L.hp<=0)feedback(false,'하트를 모두 잃었어요','')}
+  });
+}
+function quizHearts(){const h=app.querySelector('.hearts');if(h)h.lastChild.textContent=L.hp}
+
+function feedback(good,title,sub){
+  quizHearts();
+  const sh=document.getElementById('sheet');
+  sh.className='sheet on '+(good?'ok':'no');
+  sh.firstChild.innerHTML=`<h3>${good?(L.combo>=3?`정답! ${L.combo}연속`:'정답!'):'오답'}</h3><p><b>${esc(title)}</b></p>${sub?`<p>${esc(sub)}</p>`:''}<button class="btn" id="next">계속 <small>(Enter)</small></button>`;
+  const n=document.getElementById('next');n.focus();n.onclick=next;
+}
+function next(){L.i++;if(L.hp<=0||L.i>=L.qs.length)result();else quiz()}
+
+function result(){
+  const win=L.hp>0,t=dstr(new Date()),y=dstr(new Date(Date.now()-864e5));
+  if(win){S.xp+=L.xp;if(S.last!==t){S.streak=S.last===y?S.streak+1:1;S.last=t}if(L.id!=='review'&&L.id!=='mix')S.done[L.id]=(S.done[L.id]||0)+1;save()}
+  bar();
+  app.innerHTML=`<div class="quiz res"><span class="st" style="font-size:64px;color:${win?'var(--box)':'var(--bad)'}">${win?'SHIPPED':'ON HOLD'}</span>
+   <h2>${win?'레슨 완료':'하트를 모두 잃었어요'}</h2>
+   <div class="big"><div><b>${win?'+'+L.xp:0}</b>XP</div><div><b>${L.ok}/${Math.min(L.i,L.qs.length)}</b>정답</div><div><b>${S.streak}</b>연속 학습일</div></div>
+   ${L.miss.length?`<p style="font-weight:800;text-align:left">다시 볼 용어</p><ul>${L.miss.map(w=>`<li><b>${esc(w.en)}</b> — ${esc(w.ko)}<br><span style="color:var(--mut)">${esc(w.df)}</span></li>`).join('')}</ul>`:''}
+   <div class="side" style="justify-content:center"><button class="btn" id="home">유닛으로</button></div></div>`;
+  document.getElementById('home').onclick=home;
+}
+
+document.addEventListener('keydown',e=>{
+  if(!L||!app.querySelector('.quiz'))return;
+  const n=document.getElementById('next');
+  if(e.key==='Enter'&&n){e.preventDefault();n.click();return}
+  if(/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('.opts .opt')[e.key-1];if(b)b.click()}
+});
+home();
+}
+</script>
+</body>
+</html>
