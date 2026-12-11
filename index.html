@@ -34,8 +34,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </style>
 <header class="bar"><div class="wrap">
   <b class="st" style="color:var(--box)">TRADE&nbsp;YARD</b><span class="sp"></span>
-  <span class="pill" title="연속 학습일"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff8a1f"/></svg><span id="sStreak">0</span></span>
-  <span class="pill" title="누적 XP"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--sun)"/></svg><span id="sXp">0</span></span>
+  <span class="pill" title="이번 세션 XP"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--sun)"/></svg><span id="sXp">0</span></span>
 </div></header>
 
 <main id="app"></main>
@@ -119,21 +118,15 @@ const mask=w=>{let d=w.df;const m=w.en.match(/^(.*?)\s*\((.*?)\)\s*$/),names=m?[
   const gen=['신용장','용기','대금','방식','물품','계약','결제','거래','서류','약관'];
   names.push(...w.en.split(/[ ()·]+/).filter(x=>!gen.includes(x)));
   for(const n of names.map(x=>x.trim()).filter(x=>x.length>=2).sort((a,b)=>b.length-a.length))d=d.split(n).join('○○');return d};
-const KEY='tradeQuiz.v1';
-let S={xp:0,streak:0,last:'',done:{},st:{}};
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+// 기록은 저장하지 않음: 새로 열면 초기화. 한 세션 안에서는 같은 문제를 다시 내지 않음
+let S={xp:0,done:{},st:{},deck:{},round:{}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const st=w=>S.st[w.k]||(S.st[w.k]={c:0,w:0});
 const weak=()=>ALL.filter(w=>(S.st[w.k]||{}).w>0);
 const app=document.getElementById('app');
 
 function bar(){
-  const y=dstr(new Date(Date.now()-864e5)),t=dstr(new Date());
-  if(S.last!==t&&S.last!==y)S.streak=0;
-  document.getElementById('sStreak').textContent=S.streak;
   document.getElementById('sXp').textContent=S.xp;
 }
 function speak(t){try{const u=new SpeechSynthesisUtterance(t.replace(/\(.*?\)/g,''));u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
@@ -143,11 +136,11 @@ function home(){
   const wk=weak().length;
   app.innerHTML=`<div class="wrap home">
   <h1>오늘의 컨테이너를 고르세요</h1>
-  <p class="lead">레슨 하나에 10문제, 하트 5개. 두 번 이상 맞히면 '익힘'으로 칩니다. 틀린 것은 오답 복습에 쌓입니다.</p>
-  <div class="yard">${CATS.map((c,j)=>{const ws=byCat(c),m=ws.filter(w=>(S.st[w.k]||{}).c>=2).length,p=Math.round(m/ws.length*100);return `
+  <p class="lead">레슨 하나에 10문제, 하트 5개. 한 바퀴를 다 돌 때까지 같은 문제는 다시 나오지 않고, 다 돌면 새로 섞어서 처음부터 나옵니다. 기록은 저장하지 않아서 다시 열면 초기화됩니다.</p>
+  <div class="yard">${CATS.map((c,j)=>{const ws=byCat(c),left=(S.deck[c.id]||ws).length,m=ws.length-left,r=S.round[c.id]||1,p=Math.round(m/ws.length*100);return `
     <button class="ctr" style="--c:${c.c}" data-c="${j}"><span class="no st">${String(j+1).padStart(2,'0')}</span>
     <span class="t">${esc(c.t)}</span><span class="d">${esc(c.d)}</span>
-    <span class="m"><span>익힘 ${m}/${ws.length}</span><span>레슨 ${S.done[c.id]||0}회</span></span>
+    <span class="m"><span>${r>1?r+'바퀴째 · ':''}${m}/${ws.length}</span><span>레슨 ${S.done[c.id]||0}회</span></span>
     <span class="meter"><i style="width:${p}%"></i></span></button>`}).join('')}</div>
   <div class="side"><button class="btn" id="rev" ${wk<4?'disabled':''}>오답 복습 (${wk})</button>
   <button class="btn alt" id="mix">전체 섞어 풀기</button></div>
@@ -157,32 +150,31 @@ function home(){
   document.getElementById('mix').onclick=()=>start(ALL,'mix');
 }
 
-// 약한 단어일수록 자주 뽑음
-function pick(pool,n){
-  const out=[],p=[...pool];
-  while(out.length<n&&p.length){
-    const ws=p.map(w=>{const s=S.st[w.k]||{c:0,w:0};return 1+s.w*2+(s.c===0?1:0)-Math.min(s.c,4)*.2});
-    let r=Math.random()*ws.reduce((a,b)=>a+b,0),i=0;
-    while((r-=ws[i])>0)i++;
-    out.push(p.splice(Math.min(i,p.length-1),1)[0]);
+// 덱 방식: 섞어 둔 뒤 앞에서부터 꺼냄. 다 쓰면 다시 섞음(바퀴 수 +1)
+function draw(pool,id,n,ex=[]){
+  if(id==='review')return shuf(pool).slice(0,n);
+  const out=[];
+  while(out.length<n&&out.length<pool.length){
+    let d=S.deck[id];
+    if(!d||!d.length){d=S.deck[id]=shuf(pool.filter(w=>!out.includes(w)&&!ex.includes(w)));S.round[id]=(S.round[id]||0)+1}
+    out.push(d.pop());
   }
   return out;
 }
 const sameUnit=w=>ALL.filter(x=>x.u===w.u&&x!==w);
 function distract(w,k){const s=shuf(sameUnit(w));return (s.length>=k?s:shuf(ALL.filter(x=>x!==w))).slice(0,k)}
 
-function build(pool){
-  const qs=pick(pool,Math.min(9,pool.length)).map(w=>{
+function build(pool,id){
+  const qs=draw(pool,id,9).map(w=>{
     const s=st(w),t=w.df?'def':s.c===0?'mean':['mean','rev','rev'][Math.random()*3|0];
     return {t,w,opts:shuf([w,...distract(w,3)])};
   });
-  const pr=pick(pool,Math.min(4,pool.length));
-  if(pr.length===4&&pr.every(w=>w.ko))qs.splice(5,0,{t:'pairs',ws:pr});
+  if(pool.length>=13&&pool.every(w=>w.ko)){const pr=draw(pool,id,4,qs.map(q=>q.w));qs.splice(5,0,{t:'pairs',ws:pr})}
   return qs;
 }
 
 let L;
-function start(pool,id){L={id,qs:build(pool),i:0,hp:5,ok:0,miss:[],xp:0,combo:0};quiz()}
+function start(pool,id){L={id,qs:build(pool,id),i:0,hp:5,ok:0,miss:[],xp:0,combo:0};quiz()}
 
 function quiz(){
   const q=L.qs[L.i],pc=L.i/L.qs.length*100;
@@ -218,17 +210,17 @@ function mark(w,good){
   const s=st(w);
   if(good){s.c++;if(s.w>0)s.w--;L.ok++;L.combo++;L.xp+=10+(L.combo>=3?5:0)}
   else{s.w+=1;L.hp--;L.combo=0;if(!L.miss.includes(w))L.miss.push(w)}
-  save();
+  
 }
 
 function pairs(q){
   let sel=null,left=4,bad=false;
   app.querySelectorAll('.pairs .opt').forEach(b=>b.onclick=()=>{
     if(!sel||sel.dataset.s===b.dataset.s){if(sel)sel.classList.remove('sel');sel=b;b.classList.add('sel');return}
-    if(sel.dataset.k===b.dataset.k){[sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('gone')});st(q.ws.find(w=>w.k===b.dataset.k)).c++;save();sel=null;
+    if(sel.dataset.k===b.dataset.k){[sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('gone')});st(q.ws.find(w=>w.k===b.dataset.k)).c++;sel=null;
       if(--left===0){L.ok++;L.xp+=bad?5:15;feedback(true,bad?'모두 맞췄어요 (실수 있음)':'완벽해요!','')}}
     else{const w=q.ws.find(x=>x.k===sel.dataset.k);[sel,b].forEach(x=>{x.classList.remove('sel','shake');void x.offsetWidth;x.classList.add('shake')});
-      if(!bad){bad=true;L.hp--;L.combo=0;st(w).w++;if(!L.miss.includes(w))L.miss.push(w);save();quizHearts()}
+      if(!bad){bad=true;L.hp--;L.combo=0;st(w).w++;if(!L.miss.includes(w))L.miss.push(w);quizHearts()}
       sel=null;if(L.hp<=0)feedback(false,'하트를 모두 잃었어요','')}
   });
 }
@@ -244,13 +236,13 @@ function feedback(good,title,sub){
 function next(){L.i++;if(L.hp<=0||L.i>=L.qs.length)result();else quiz()}
 
 function result(){
-  const win=L.hp>0,t=dstr(new Date()),y=dstr(new Date(Date.now()-864e5));
-  if(win){S.xp+=L.xp;if(S.last!==t){S.streak=S.last===y?S.streak+1:1;S.last=t}if(L.id!=='review'&&L.id!=='mix')S.done[L.id]=(S.done[L.id]||0)+1;save()}
+  const win=L.hp>0;
+  if(win){S.xp+=L.xp;if(L.id!=='review'&&L.id!=='mix')S.done[L.id]=(S.done[L.id]||0)+1}
   bar();
   app.innerHTML=`<div class="quiz res"><span class="st" style="font-size:64px;color:${win?'var(--box)':'var(--bad)'}">${win?'SHIPPED':'ON HOLD'}</span>
    <h2>${win?'레슨 완료':'하트를 모두 잃었어요'}</h2>
-   <div class="big"><div><b>${win?'+'+L.xp:0}</b>XP</div><div><b>${L.ok}/${Math.min(L.i,L.qs.length)}</b>정답</div><div><b>${S.streak}</b>연속 학습일</div></div>
-   ${L.miss.length?`<p style="font-weight:800;text-align:left">다시 볼 용어</p><ul>${L.miss.map(w=>`<li><b>${esc(w.en)}</b> — ${esc(w.ko)}<br><span style="color:var(--mut)">${esc(w.df)}</span></li>`).join('')}</ul>`:''}
+   <div class="big"><div><b>${win?'+'+L.xp:0}</b>XP</div><div><b>${L.ok}/${Math.min(L.i,L.qs.length)}</b>정답</div><div><b>${S.xp}</b>세션 XP</div></div>
+   ${L.miss.length?`<p style="font-weight:800;text-align:left">다시 볼 용어</p><ul>${L.miss.map(w=>`<li><b>${esc(w.en)}</b>${w.ko?' — '+esc(w.ko):''}<br><span style="color:var(--mut)">${esc(w.df)}</span></li>`).join('')}</ul>`:''}
    <div class="side" style="justify-content:center"><button class="btn" id="home">유닛으로</button></div></div>`;
   document.getElementById('home').onclick=home;
 }
