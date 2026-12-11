@@ -136,7 +136,6 @@ function home(){
   const wk=weak().length;
   app.innerHTML=`<div class="wrap home">
   <h1>오늘의 컨테이너를 고르세요</h1>
-  <p class="lead">레슨 하나에 10문제, 하트 5개. 한 바퀴를 다 돌 때까지 같은 문제는 다시 나오지 않고, 다 돌면 새로 섞어서 처음부터 나옵니다. 기록은 저장하지 않아서 다시 열면 초기화됩니다.</p>
   <div class="yard">${CATS.map((c,j)=>{const ws=byCat(c),left=(S.deck[c.id]||ws).length,m=ws.length-left,r=S.round[c.id]||1,p=Math.round(m/ws.length*100);return `
     <button class="ctr" style="--c:${c.c}" data-c="${j}"><span class="no st">${String(j+1).padStart(2,'0')}</span>
     <span class="t">${esc(c.t)}</span><span class="d">${esc(c.d)}</span>
