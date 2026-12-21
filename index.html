@@ -177,11 +177,12 @@ const sameUnit=w=>ALL.filter(x=>x.u===w.u&&x!==w);
 function distract(w,k){const s=shuf(sameUnit(w));return (s.length>=k?s:shuf(ALL.filter(x=>x!==w))).slice(0,k)}
 
 function build(pool,id){
-  const qs=draw(pool,id,9).map(w=>{
+  const N=20,pairs=pool.length>=N+3&&pool.every(w=>w.ko);  // 레슨당 20문제 (영단어는 그중 1문제가 짝 맞추기)
+  const qs=draw(pool,id,pairs?N-1:N).map(w=>{
     const s=st(w),t=w.df?'def':s.c===0?'mean':['mean','rev','rev'][Math.random()*3|0];
     return {t,w,opts:shuf([w,...distract(w,3)])};
   });
-  if(pool.length>=13&&pool.every(w=>w.ko)){const pr=draw(pool,id,4,qs.map(q=>q.w));qs.splice(5,0,{t:'pairs',ws:pr})}
+  if(pairs){const pr=draw(pool,id,4,qs.map(q=>q.w));qs.splice(10,0,{t:'pairs',ws:pr})}
   return qs;
 }
 
