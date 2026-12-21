@@ -6,7 +6,7 @@ global.document={getElementById:mk,addEventListener(){}};global.localStorage={ge
 let out=src.replace(/^\s*\{/,'').replace(/home\(\);\s*\}\s*$/,'');
 out+=`\n;const assert=require('assert');home();
 assert(new Set(ALL.map(w=>w.k)).size===ALL.length);
-const T=byCat(CATS[0]),V=byCat(CATS[1]);assert(T.length===173&&V.length===609);
+const T=byCat(CATS[0]),V=byCat(CATS[1]);assert(T.length===173&&V.length===606);
 for(let k=0;k<50;k++){for(const q of build(T,'t'+k)){assert(q.t==='def');assert(q.opts.length===4&&q.opts.includes(q.w)&&new Set(q.opts).size===4)}}
 const words=qs=>qs.flatMap(q=>q.t==='pairs'?q.ws:[q.w]);
 const nT=Math.floor(T.length/9)*9;let seen=[];for(let i=0;i<=T.length/9+1;i++)seen.push(...words(build(T,'T')));
