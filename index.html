@@ -44,10 +44,13 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .bar b{font-size:22px}.bar .sp{flex:1}
 .pill{display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px}
 .pill svg{width:22px;height:22px}
+.reset{border:1px solid var(--line);background:none;border-radius:10px;min-height:36px;padding:0 12px;font-size:14px;font-weight:700;color:var(--mut)}
+.reset.arm{border-color:var(--bad);color:var(--bad)}
 </style>
 <header class="bar"><div class="wrap">
   <b class="st" style="color:var(--box)">TRADE&nbsp;YARD</b><span class="sp"></span>
-  <span class="pill" title="이번 세션 XP"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--sun)"/></svg><span id="sXp">0</span></span>
+  <span class="pill" title="누적 XP"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--sun)"/></svg><span id="sXp">0</span></span>
+  <button class="reset" id="reset" type="button">초기화</button>
 </div></header>
 
 <main id="app"></main>
@@ -131,13 +134,23 @@ const mask=w=>{let d=w.df;const m=w.en.match(/^(.*?)\s*\((.*?)\)\s*$/),names=m?[
   const gen=['신용장','용기','대금','방식','물품','계약','결제','거래','서류','약관'];
   names.push(...w.en.split(/[ ()·]+/).filter(x=>!gen.includes(x)));
   for(const n of names.map(x=>x.trim()).filter(x=>x.length>=2).sort((a,b)=>b.length-a.length))d=d.split(n).join('○○');return d};
-// 기록은 저장하지 않음: 새로 열면 초기화. 한 세션 안에서는 같은 문제를 다시 내지 않음
-let S={xp:0,done:{},st:{},deck:{},round:{}};
+// 기록은 이 브라우저에 저장. 한 바퀴를 다 돌 때까지 같은 문제를 다시 내지 않음 (상단 '초기화'로 지움)
+const KEY='tradeQuiz.v3',byKey=Object.fromEntries(ALL.map(w=>[w.k,w]));
+const fresh=()=>({xp:0,done:{},st:{},deck:{},round:{}});
+let S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,deck:Object.fromEntries(Object.entries(S.deck).map(([id,d])=>[id,d.map(w=>w.k)])),known:ALL.map(w=>w.k)}))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const st=w=>S.st[w.k]||(S.st[w.k]={c:0,w:0});
 const weak=()=>ALL.filter(w=>(S.st[w.k]||{}).w>0);
 const app=document.getElementById('app');
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){
+  const known=new Set(o.known||[]),added=ALL.filter(w=>!known.has(w.k));   // 저장 뒤에 새로 추가된 문제
+  Object.assign(S,o);S.deck={};
+  for(const[id,ks]of Object.entries(o.deck||{})){
+    const pool=id==='mix'?ALL:CATS.find(c=>c.id===id)?ALL.filter(CATS.find(c=>c.id===id).f):[];
+    S.deck[id]=[...ks.map(k=>byKey[k]).filter(Boolean),...shuf(added.filter(w=>pool.includes(w)))];
+  }}}catch(e){}
 
 function bar(){
   document.getElementById('sXp').textContent=S.xp;
@@ -171,7 +184,7 @@ function draw(pool,id,n,ex=[]){
     if(!d||!d.length){d=S.deck[id]=shuf(pool.filter(w=>!out.includes(w)&&!ex.includes(w)));S.round[id]=(S.round[id]||0)+1}
     out.push(d.pop());
   }
-  return out;
+  save();return out;
 }
 const sameUnit=w=>ALL.filter(x=>x.u===w.u&&x!==w);
 function distract(w,k){const s=shuf(sameUnit(w));return (s.length>=k?s:shuf(ALL.filter(x=>x!==w))).slice(0,k)}
@@ -223,7 +236,6 @@ function mark(w,good){
   const s=st(w);
   if(good){s.c++;if(s.w>0)s.w--;L.ok++;L.combo++;L.xp+=10+(L.combo>=3?5:0)}
   else{s.w+=1;L.hp--;L.combo=0;if(!L.miss.includes(w))L.miss.push(w)}
-  
 }
 
 function pairs(q){
@@ -240,7 +252,7 @@ function pairs(q){
 function quizHearts(){const h=app.querySelector('.hearts');if(h)h.lastChild.textContent=L.hp}
 
 function feedback(good,title,sub){
-  quizHearts();
+  quizHearts();save();
   const sh=document.getElementById('sheet');
   sh.className='sheet on '+(good?'ok':'no');
   sh.firstChild.innerHTML=`<h3>${good?(L.combo>=3?`정답! ${L.combo}연속`:'정답!'):'오답'}</h3><p><b>${esc(title)}</b></p>${sub?`<p>${esc(sub)}</p>`:''}<button class="btn" id="next">계속 <small>(Enter)</small></button>`;
@@ -250,11 +262,11 @@ function next(){L.i++;if(L.hp<=0||L.i>=L.qs.length)result();else quiz()}
 
 function result(){
   const win=L.hp>0;
-  if(win){S.xp+=L.xp;if(L.id!=='review'&&L.id!=='mix')S.done[L.id]=(S.done[L.id]||0)+1}
+  if(win){S.xp+=L.xp;if(L.id!=='review'&&L.id!=='mix')S.done[L.id]=(S.done[L.id]||0)+1;save()}
   bar();
   app.innerHTML=`<div class="quiz res"><span class="st" style="font-size:64px;color:${win?'var(--box)':'var(--bad)'}">${win?'SHIPPED':'ON HOLD'}</span>
    <h2>${win?'레슨 완료':'하트를 모두 잃었어요'}</h2>
-   <div class="big"><div><b>${win?'+'+L.xp:0}</b>XP</div><div><b>${L.ok}/${Math.min(L.i,L.qs.length)}</b>정답</div><div><b>${S.xp}</b>세션 XP</div></div>
+   <div class="big"><div><b>${win?'+'+L.xp:0}</b>XP</div><div><b>${L.ok}/${Math.min(L.i,L.qs.length)}</b>정답</div><div><b>${S.xp}</b>누적 XP</div></div>
    ${L.miss.length?`<p style="font-weight:800;text-align:left">다시 볼 용어</p><ul>${L.miss.map(w=>`<li><b>${esc(w.en)}</b>${w.ko?' — '+esc(w.ko):''}<br><span style="color:var(--mut)">${esc(w.df)}</span></li>`).join('')}</ul>`:''}
    <div class="side" style="justify-content:center"><button class="btn" id="home">유닛으로</button></div></div>`;
   document.getElementById('home').onclick=home;
@@ -266,6 +278,12 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&n){e.preventDefault();n.click();return}
   if(/^[1-4]$/.test(e.key)){const b=app.querySelectorAll('.opts .opt')[e.key-1];if(b)b.click()}
 });
+const rb=document.getElementById('reset');let armT;
+rb.onclick=()=>{
+  if(!rb.classList.contains('arm')){rb.classList.add('arm');rb.textContent='한 번 더 누르면 초기화';armT=setTimeout(()=>{rb.classList.remove('arm');rb.textContent='초기화'},3000);return}
+  clearTimeout(armT);rb.classList.remove('arm');rb.textContent='초기화';
+  S=fresh();try{localStorage.removeItem(KEY)}catch(e){}L=null;home();
+};
 home();
 }
 </script>

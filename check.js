@@ -17,3 +17,16 @@ assert(build(ALL,'mix').length===20);assert(build(T,'n').length===20&&build(V,'n
 for(const n of ['신용장 (Letter of Credit)','공동해손 (General Average)','선착순 매매조건부 청약 (Offer subject to Prior Sale)','유보부 매입 (Under Reserve Negotiation)','견질신용장 (Back to Back L/C)','확인','인수 (Acceptance)','담보','GATT','본선적재 부기 (On Board notation)','해상위험'])console.log(n,'=>',mask(T.find(w=>w.en===n)));
 console.log('OK trade',T.length,'vocab',V.length,'masked',T.filter(w=>mask(w)!==w.df).length);`;
 eval(out);
+// 저장/복원: 새로 열어도 남은 덱이 이어지고, 저장 뒤 추가된 문제는 덱에 끼워지는지
+{const mem={};global.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=v},removeItem:k=>{delete mem[k]}};
+const core=src.replace(/^\s*\{/,'').replace(/home\(\);\s*\}\s*$/,'');const assert=require('assert');
+const run=tail=>new Function('assert',core+';'+tail)(assert);
+const left=run("const T=byCat(CATS[0]);build(T,'trade');build(T,'trade');return S.deck.trade.map(w=>w.k)");
+assert(left.length===run("return byCat(CATS[0]).length")-40);
+assert.deepStrictEqual(run("return S.deck.trade.map(w=>w.k)"),left,'deck not restored');
+const o=JSON.parse(mem['tradeQuiz.v3']);const gone=left[0];o.known=o.known.filter(k=>k!==gone);o.deck.trade=o.deck.trade.filter(k=>k!==gone);mem['tradeQuiz.v3']=JSON.stringify(o);
+const after=run("return S.deck.trade.map(w=>w.k)");assert(after.length===left.length&&after.includes(gone),'new item not added');
+const cl=new Set();Object.assign(document.getElementById('reset'),{classList:{add:x=>cl.add(x),remove:x=>cl.delete(x),contains:x=>cl.has(x)}});
+run("S.xp=99;save();const r=document.getElementById('reset');r.onclick();assert(localStorage.getItem(KEY),'one tap must not reset');r.onclick()");
+assert(mem['tradeQuiz.v3']===undefined,'reset did not clear');
+console.log('persist OK');}
