@@ -2,6 +2,7 @@
 const fs=require('fs');const html=fs.readFileSync(process.argv[2],'utf8');
 const src=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).pop();
 const els={};const mk=id=>els[id]||(els[id]={id,textContent:'',innerHTML:'',onclick:null,className:'',firstChild:{innerHTML:''},focus(){},click(){this.onclick&&this.onclick()},classList:{add(){},remove(){}},querySelectorAll:()=>[] ,querySelector:()=>null});
+global.scrollTo=()=>{};
 global.document={getElementById:mk,addEventListener(){}};global.localStorage={getItem:()=>null,setItem(){}};
 let out=src.replace(/^\s*\{/,'').replace(/home\(\);\s*\}\s*$/,'');
 out+=`\n;const assert=require('assert');home();
@@ -36,9 +37,23 @@ const core=src.replace(/^\s*\{/,'').replace(/home\(\);\s*\}\s*$/,'');const asser
 const els2={};global.document.getElementById=id=>els2[id]||(els2[id]={id,onclick:null,focus(){},classList:{add(){},remove(){},contains:()=>false}});
 const run=tail=>new Function('assert',core+';'+tail)(assert);
 const n=run("assert(EXW.length===78&&new Set(EXW.map(w=>w.k)).size===78&&EXW.every(w=>w.en&&w.ko&&w.cat&&!/확인 필요/.test(w.en)));return EXW.length");
-const seen=run(`flash();const go=()=>document.getElementById('go').onclick();const out=[];
+const seen=run(`flash('expr');const go=()=>document.getElementById('go').onclick();const out=[];
  for(let i=0;i<30;i++){out.push(S.deck.expr.at(-1).k);go();go()}return out`);
-const rest=run(`flash();const go=()=>document.getElementById('go').onclick();const out=[];
+const rest=run(`flash('expr');const go=()=>document.getElementById('go').onclick();const out=[];
  while(S.deck.expr.length){out.push(S.deck.expr.at(-1).k);go();go()}assert(S.done.expr===1);return out`);
 assert(seen.length+rest.length===n&&new Set([...seen,...rest]).size===n,'expr round broken');
 console.log('expr OK');}
+// 국제무역 규칙: 인코텀즈 규칙 맞히기 / UCP·CISG 빈칸 / 규칙 원문 카드
+{const mem={};global.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=v},removeItem:k=>{delete mem[k]}};
+const core=src.replace(/^\s*\{/,'').replace(/home\(\);\s*\}\s*$/,'');const assert=require('assert');
+const run=tail=>new Function('assert',core+';'+tail)(assert);
+const r=run(`const I=byCat(CATS[2]),K=byCat(CATS[3]);assert(byCat(CATS[1]).length===602,'vocab polluted');
+ for(let k=0;k<40;k++){
+  for(const q of build(I,'i'+k)){assert(q.t==='inc'&&q.opts.length===4&&new Set(q.opts).size===4&&q.opts.includes(q.ans));
+    assert(q.opts.filter(o=>q.w.rules.includes(o)).length===1,'two right answers');assert(!/\b(EXW|FCA|CPT|CIP|DAP|DPU|DDP|FAS|FOB|CFR|CIF)\b/.test(q.w.en),'rule name in text')}
+  for(const q of build(K,'c'+k)){assert(q.t==='cl'&&q.opts.length===4&&new Set(q.opts).size===4&&q.opts.includes(q.ans));
+    assert(q.w.en.slice(q.w.s,q.w.e).toLowerCase()===q.ans,'blank mismatch')}}
+ assert(build(ALL,'mix').length===20);
+ flash('rules');const go=()=>document.getElementById('go').onclick();let n=0;while(S.deck.rules.length){go();go();n++}
+ assert(n===RC.length&&S.done.rules===1);return [I.length,K.length,RC.length]`);
+console.log('rules OK',r.join('/'));}
