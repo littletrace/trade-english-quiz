@@ -30,3 +30,15 @@ const cl=new Set();Object.assign(document.getElementById('reset'),{classList:{ad
 run("S.xp=99;save();const r=document.getElementById('reset');r.onclick();assert(localStorage.getItem(KEY),'one tap must not reset');r.onclick()");
 assert(mem['tradeQuiz.v3']===undefined,'reset did not clear');
 console.log('persist OK');}
+// 기출 표현 카드: 한 바퀴에 78문장이 겹치지 않고 모두 나오는지, 중간에 나가도 이어지는지
+{const mem={};global.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=v},removeItem:k=>{delete mem[k]}};
+const core=src.replace(/^\s*\{/,'').replace(/home\(\);\s*\}\s*$/,'');const assert=require('assert');
+const els2={};global.document.getElementById=id=>els2[id]||(els2[id]={id,onclick:null,focus(){},classList:{add(){},remove(){},contains:()=>false}});
+const run=tail=>new Function('assert',core+';'+tail)(assert);
+const n=run("assert(EXW.length===78&&new Set(EXW.map(w=>w.k)).size===78&&EXW.every(w=>w.en&&w.ko&&w.cat&&!/확인 필요/.test(w.en)));return EXW.length");
+const seen=run(`flash();const go=()=>document.getElementById('go').onclick();const out=[];
+ for(let i=0;i<30;i++){out.push(S.deck.expr.at(-1).k);go();go()}return out`);
+const rest=run(`flash();const go=()=>document.getElementById('go').onclick();const out=[];
+ while(S.deck.expr.length){out.push(S.deck.expr.at(-1).k);go();go()}assert(S.done.expr===1);return out`);
+assert(seen.length+rest.length===n&&new Set([...seen,...rest]).size===n,'expr round broken');
+console.log('expr OK');}
