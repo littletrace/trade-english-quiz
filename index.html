@@ -144,7 +144,8 @@ const mask=w=>{let d=w.df;const m=w.en.match(/^(.*?)\s*\((.*?)\)\s*$/),names=m?[
   names.push(...w.en.split(/[ ()·]+/).filter(x=>!gen.includes(x)));
   for(const n of names.map(x=>x.trim()).filter(x=>x.length>=2).sort((a,b)=>b.length-a.length))d=d.split(n).join('○○');return d};
 // 기록은 이 브라우저에 저장. 한 바퀴를 다 돌 때까지 같은 문제를 다시 내지 않음 (상단 '초기화'로 지움)
-const KEY='tradeQuiz.v3',byKey=Object.fromEntries([...ALL,...EXW].map(w=>[w.k,w]));
+try{localStorage.removeItem('tradeQuiz.v3')}catch(e){}  // 2026-12-23 단어 정리 후 기록 전체 초기화
+const KEY='tradeQuiz.v4',byKey=Object.fromEntries([...ALL,...EXW].map(w=>[w.k,w]));
 const fresh=()=>({xp:0,done:{},st:{},deck:{},round:{}});
 let S=fresh();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,deck:Object.fromEntries(Object.entries(S.deck).map(([id,d])=>[id,d.map(w=>w.k)])),known:[...ALL,...EXW].map(w=>w.k)}))}catch(e){}};

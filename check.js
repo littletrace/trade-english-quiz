@@ -24,11 +24,11 @@ const run=tail=>new Function('assert',core+';'+tail)(assert);
 const left=run("const T=byCat(CATS[0]);build(T,'trade');build(T,'trade');return S.deck.trade.map(w=>w.k)");
 assert(left.length===run("return byCat(CATS[0]).length")-40);
 assert.deepStrictEqual(run("return S.deck.trade.map(w=>w.k)"),left,'deck not restored');
-const o=JSON.parse(mem['tradeQuiz.v3']);const gone=left[0];o.known=o.known.filter(k=>k!==gone);o.deck.trade=o.deck.trade.filter(k=>k!==gone);mem['tradeQuiz.v3']=JSON.stringify(o);
+const o=JSON.parse(mem['tradeQuiz.v4']);const gone=left[0];o.known=o.known.filter(k=>k!==gone);o.deck.trade=o.deck.trade.filter(k=>k!==gone);mem['tradeQuiz.v4']=JSON.stringify(o);
 const after=run("return S.deck.trade.map(w=>w.k)");assert(after.length===left.length&&after.includes(gone),'new item not added');
 const cl=new Set();Object.assign(document.getElementById('reset'),{classList:{add:x=>cl.add(x),remove:x=>cl.delete(x),contains:x=>cl.has(x)}});
 run("S.xp=99;save();const r=document.getElementById('reset');r.onclick();assert(localStorage.getItem(KEY),'one tap must not reset');r.onclick()");
-assert(mem['tradeQuiz.v3']===undefined,'reset did not clear');
+assert(mem['tradeQuiz.v4']===undefined,'reset did not clear');
 console.log('persist OK');}
 // 기출 표현 카드: 한 바퀴에 78문장이 겹치지 않고 모두 나오는지, 중간에 나가도 이어지는지
 {const mem={};global.localStorage={getItem:k=>mem[k]??null,setItem:(k,v)=>{mem[k]=v},removeItem:k=>{delete mem[k]}};
